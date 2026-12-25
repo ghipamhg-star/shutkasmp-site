@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админка — ShutkaSMP</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .admin-wrap { max-width: 1200px; margin: 0 auto; padding: 80px 20px 40px; }
+        .admin-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 10px; }
+        .admin-head h1 { color: #f0c8ff; font-size: 28px; margin: 0; }
+        .admin-tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .admin-tab { background: #1a0a14; border: 1px solid #3a1a2e; color: #c86bfa; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+        .admin-tab.active { background: #c86bfa; color: #fff; }
+        .admin-panel { display: none; }
+        .admin-panel.active { display: block; }
+        .admin-card { background: #1a0a14; border: 1px solid #3a1a2e; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+        .admin-card h3 { color: #f0c8ff; margin: 0 0 12px; font-size: 16px; }
+        .player-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #2a1a2e; flex-wrap: wrap; gap: 10px; }
+        .player-row:last-child { border-bottom: none; }
+        .player-info { flex: 1; min-width: 200px; }
+        .player-id { color: #c86bfa; font-family: monospace; font-size: 13px; }
+        .player-name { color: #e0d0f0; font-size: 14px; }
+        .btn-approve { background: #2d8a4e; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; margin-right: 6px; }
+        .btn-reject { background: #8a2d3e; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; margin-right: 6px; }
+        .btn-give { background: #c86bfa; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+        .btn-pin { background: #3a1a2e; color: #f0c8ff; border: 1px solid #c86bfa; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; margin-right: 6px; }
+        .btn-del { background: #8a2d3e; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+        .empty { color: #5a4a6a; text-align: center; padding: 30px; font-size: 14px; }
+        .news-item { border-bottom: 1px solid #2a1a2e; padding: 14px 0; }
+        .news-item:last-child { border-bottom: none; }
+        .news-title { color: #f0c8ff; font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+        .news-meta { color: #5a4a6a; font-size: 12px; margin-bottom: 8px; }
+        .news-text { color: #c9b8d8; font-size: 13px; line-height: 1.5; }
+        .news-image { max-width: 200px; border-radius: 8px; margin-top: 8px; display: block; }
+        .news-form { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+        .news-form input, .news-form textarea, .news-form select { background: #0f0510; border: 1px solid #3a1a2e; color: #f0c8ff; padding: 10px; border-radius: 8px; font-size: 14px; font-family: inherit; }
+        .news-form textarea { min-height: 100px; resize: vertical; }
+        .news-form button { align-self: flex-start; }
+        .category-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; margin-right: 6px; color: #fff; }
+        .tag { display: inline-block; background: #2a1a2e; color: #c86bfa; padding: 2px 8px; border-radius: 4px; font-size: 11px; margin-right: 4px; }
+        .settings-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+        .settings-row label { color: #c9b8d8; font-size: 14px; flex: 1; }
+        .settings-row input[type="checkbox"] { width: 20px; height: 20px; }
+        .settings-row input[type="number"] { width: 80px; background: #0f0510; border: 1px solid #3a1a2e; color: #f0c8ff; padding: 6px; border-radius: 6px; }
+        .toast { position: fixed; bottom: 20px; right: 20px; background: #2d8a4e; color: #fff; padding: 12px 20px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 1000; }
+        .toast.show { opacity: 1; }
+        .toast.err { background: #8a2d3e; }
+        .image-upload { border: 2px dashed #3a1a2e; border-radius: 8px; padding: 20px; text-align: center; cursor: pointer; color: #5a4a6a; }
+        .image-upload:hover { border-color: #c86bfa; color: #c86bfa; }
+        .image-preview { max-width: 300px; border-radius: 8px; margin-top: 10px; }
+        .amount-input { width: 100px; background: #0f0510; border: 1px solid #3a1a2e; color: #f0c8ff; padding: 6px 10px; border-radius: 6px; font-size: 13px; }
+    </style>
+</head>
+<body>
+<div class="background"></div>
+
+<nav class="navbar">
+    <a href="/" class="logo">
+        <img class="logo-mark" src="/static/mark.svg" alt="">
+        SHUTKA<span class="logo-accent">SMP</span>
+    </a>
+    <ul class="nav-links">
+        <li><a href="/">Главная</a></li>
+        <li><a href="/market">Маркет</a></li>
+        <li><a href="/news">Новости</a></li>
+        <li><a href="/admin" style="color:#c86bfa;">Админка</a></li>
+        <li><a href="/dashboard">Кабинет</a></li>
+        <li><a href="/logout">Выйти</a></li>
+    </ul>
+</nav>
+
+<div class="admin-wrap">
+    <div class="admin-head">
+        <h1>🛡 Админ-панель</h1>
+        <span style="color:#5a4a6a;font-size:13px;">{{ user.username }} · ID: {{ user.id }}</span>
+    </div>
+
+    <div class="admin-tabs">
+        <button class="admin-tab active" data-tab="pending">📥 Заявки ({{ pending|length }})</button>
+        <button class="admin-tab" data-tab="players">👥 Игроки ({{ approved|length }})</button>
+        <button class="admin-tab" data-tab="news">📰 Новости</button>
+        <button class="admin-tab" data-tab="moderation">⚖️ Модерация ({{ pending_news|length }})</button>
+        <button class="admin-tab" data-tab="settings">⚙️ Настройки</button>
+    </div>
+
+    <div class="admin-panel active" id="tab-pending">
+        {% if pending %}
+            {% for uid, p in pending.items() %}
+            <div class="admin-card">
+                <div class="player-row">
+                    <div class="player-info">
+                        <div class="player-name">{{ p.get('username', 'без имени') }}</div>
+                        <div class="player-id">ID: {{ uid }}</div>
+                    </div>
+                    <div>
+                        <button class="btn-approve" onclick="approve('{{ uid }}')">✅ Одобрить</button>
+                        <button class="btn-reject" onclick="reject('{{ uid }}')">❌ Отклонить</button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty">Заявок на рассмотрение нет 🎉</div>
+        {% endif %}
+    </div>
+
+    <div class="admin-panel" id="tab-players">
+        {% if approved %}
+            {% for uid, p in approved.items() %}
+            <div class="admin-card">
+                <div class="player-row">
+                    <div class="player-info">
+                        <div class="player-name">{{ p.get('username', 'без имени') }}</div>
+                        <div class="player-id">ID: {{ uid }}</div>
+                    </div>
+                    <div>
+                        <input type="number" placeholder="Сумма" id="amount-{{ uid }}" class="amount-input">
+                        <button class="btn-give" onclick="giveMoney('{{ uid }}')">💰 Выдать</button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty">Одобренных игроков пока нет</div>
+        {% endif %}
+    </div>
+
+    <div class="admin-panel" id="tab-news">
+        <div class="admin-card">
+            <h3>➕ Добавить новость</h3>
+            <div class="news-form">
+                <input type="text" id="news-title" placeholder="Заголовок">
+                <textarea id="news-text" placeholder="Текст новости"></textarea>
+                <select id="news-category">
+                    {% for cat_id, cat in categories.items() %}
+                    <option value="{{ cat_id }}">{{ cat.icon }} {{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" id="news-tags" placeholder="Теги через запятую (например: важно, обновление)">
+                <div class="image-upload" onclick="document.getElementById('news-image').click()">
+                    📷 Нажми чтобы загрузить фото (необязательно)
+                    <input type="file" id="news-image" accept="image/*" style="display:none" onchange="previewImage(this)">
+                </div>
+                <img id="image-preview" class="image-preview" style="display:none">
+                <input type="text" id="news-css" placeholder="Custom CSS (необязательно, например: background: #2a1a2e)">
+                <button class="btn-give" onclick="addNews()">Опубликовать</button>
+            </div>
+        </div>
+
+        <div class="admin-card">
+            <h3>📋 Все новости</h3>
+            {% if news %}
+                {% for n in news %}
+                <div class="news-item">
+                    <div class="news-title">
+                        {% if n.get('pinned') %}📌 {% endif %}
+                        <span class="category-badge" style="background:{{ categories.get(n.get('category', 'updates'), {}).get('color', '#c86bfa') }};">
+                            {{ categories.get(n.get('category', 'updates'), {}).get('icon', '📰') }} {{ categories.get(n.get('category', 'updates'), {}).get('name', 'Другое') }}
+                        </span>
+                        {{ n.title }}
+                    </div>
+                    <div class="news-meta">{{ n.created_at }} · {{ n.author }} · 👁 {{ n.get('views', 0) }} · {{ n.get('source', 'admin') }}</div>
+                    <div class="news-text">{{ n.text[:200] }}{% if n.text|length > 200 %}…{% endif %}</div>
+                    {% if n.get('tags') %}
+                    <div style="margin-top:6px;">
+                        {% for tag in n.tags %}<span class="tag">#{{ tag }}</span>{% endfor %}
+                    </div>
+                    {% endif %}
+                    {% if n.get('image') %}
+                    <img src="/static/news_images/{{ n.image }}" class="news-image">
+                    {% endif %}
+                    <div style="margin-top:8px;">
+                        <button class="btn-pin" onclick="togglePin('{{ n.id }}')">{% if n.get('pinned') %}Открепить{% else %}📌 Закрепить{% endif %}</button>
+                        <button class="btn-del" onclick="deleteNews('{{ n.id }}')">🗑 Удалить</button>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty">Новостей пока нет</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="admin-panel" id="tab-moderation">
+        <div class="admin-card">
+            <h3>⚖️ Новости от игроков на модерации</h3>
+            {% if pending_news %}
+                {% for n in pending_news %}
+                <div class="news-item">
+                    <div class="news-title">
+                        <span class="category-badge" style="background:{{ categories.get(n.get('category', 'players'), {}).get('color', '#8a3fd1') }};">
+                            {{ categories.get(n.get('category', 'players'), {}).get('icon', '👥') }} {{ categories.get(n.get('category', 'players'), {}).get('name', 'От игроков') }}
+                        </span>
+                        {{ n.title }}
+                    </div>
+                    <div class="news-meta">{{ n.created_at }} · {{ n.author }} (ID: {{ n.get('author_id', '—') }})</div>
+                    <div class="news-text">{{ n.text[:300] }}{% if n.text|length > 300 %}…{% endif %}</div>
+                    {% if n.get('image') %}
+                    <img src="/static/news_images/{{ n.image }}" class="news-image">
+                    {% endif %}
+                    <div style="margin-top:8px;">
+                        <button class="btn-approve" onclick="approveNews('{{ n.id }}')">✅ Одобрить</button>
+                        <button class="btn-del" onclick="deleteNews('{{ n.id }}')">🗑 Отклонить</button>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty">Нет новостей на модерации 🎉</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="admin-panel" id="tab-settings">
+        <div class="admin-card">
+            <h3>⚙️ Настройки новостей</h3>
+            <div class="settings-row">
+                <label>Разрешить игрокам публиковать новости</label>
+                <input type="checkbox" id="allow-player" {% if settings.get('allow_player_news') %}checked{% endif %}>
+            </div>
+            <div class="settings-row">
+                <label>Модерировать новости от игроков</label>
+                <input type="checkbox" id="moderate-player" {% if settings.get('moderate_player_news') %}checked{% endif %}>
+            </div>
+            <div class="settings-row">
+                <label>Максимум новостей от игрока в день</label>
+                <input type="number" id="max-per-day" value="{{ settings.get('max_player_news_per_day', 3) }}" min="1" max="10">
+            </div>
+            <button class="btn-give" onclick="saveSettings()">💾 Сохранить настройки</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+document.querySelectorAll('.admin-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.admin-panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    });
+});
+
+function toast(msg, err) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (err ? ' err' : '');
+    setTimeout(() => t.className = 'toast', 2500);
+}
+
+async function post(url, data) {
+    const form = new URLSearchParams();
+    for (const [k, v] of Object.entries(data)) form.append(k, v);
+    const r = await fetch(url, { method: 'POST', body: form });
+    return await r.json();
+}
+
+async function approve(uid) {
+    const r = await post('/api/admin/approve', { user_id: uid });
+    toast(r.ok ? '✅ Одобрено' : '❌ Ошибка', !r.ok);
+    if (r.ok) setTimeout(() => location.reload(), 800);
+}
+
+async function reject(uid) {
+    const reason = prompt('Причина отклонения (необязательно):') || '';
+    const r = await post('/api/admin/reject', { user_id: uid, reason });
+    toast(r.ok ? '❌ Отклонено' : '❌ Ошибка', !r.ok);
+    if (r.ok) setTimeout(() => location.reload(), 800);
+}
+
+async function giveMoney(uid) {
+    const amount = document.getElementById('amount-' + uid).value;
+    if (!amount || isNaN(amount) || amount <= 0) return toast('Введи сумму', true);
+    const reason = prompt('Причина (необязательно):') || '';
+    const r = await post('/api/admin/give_money', { user_id: uid, amount, reason });
+    toast(r.ok ? '💰 Выдано ' + amount + ' монет' : '❌ ' + (r.error || 'Ошибка'), !r.ok);
+}
+
+let uploadedImage = null;
+
+function previewImage(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const preview = document.getElementById('image-preview');
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+        };
+        reader.readAsDataURL(input.files[0]);
+        uploadImage(input.files[0]);
+    }
+}
+
+async function uploadImage(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    const r = await fetch('/api/upload/image', { method: 'POST', body: formData });
+    const data = await r.json();
+    if (data.ok) {
+        uploadedImage = data.filename;
+        toast('📷 Фото загружено');
+    } else {
+        toast('❌ Ошибка загрузки', true);
+    }
+}
+
+async function addNews() {
+    const title = document.getElementById('news-title').value.trim();
+    const text = document.getElementById('news-text').value.trim();
+    const category = document.getElementById('news-category').value;
+    const tags = document.getElementById('news-tags').value.trim();
+    const css = document.getElementById('news-css').value.trim();
+    if (!title || !text) return toast('Заполни заголовок и текст', true);
+    const r = await post('/api/admin/news/add', { title, text, category, image: uploadedImage, tags, custom_css: css });
+    if (r.ok) {
+        toast('📰 Новость опубликована');
+        setTimeout(() => location.reload(), 800);
+    } else {
+        toast('❌ Ошибка', true);
+    }
+}
+
+async function deleteNews(id) {
+    if (!confirm('Удалить новость?')) return;
+    const r = await post('/api/admin/news/delete', { news_id: id });
+    toast(r.ok ? '🗑 Удалено' : '❌ Ошибка', !r.ok);
+    if (r.ok) setTimeout(() => location.reload(), 800);
+}
+
+async function togglePin(id) {
+    const r = await post('/api/admin/news/pin', { news_id: id });
+    toast(r.ok ? '📌 Статус изменён' : '❌ Ошибка', !r.ok);
+    if (r.ok) setTimeout(() => location.reload(), 800);
+}
+
+async function approveNews(id) {
+    const r = await post('/api/admin/news/approve', { news_id: id });
+    toast(r.ok ? '✅ Одобрено' : '❌ Ошибка', !r.ok);
+    if (r.ok) setTimeout(() => location.reload(), 800);
+}
+
+async function saveSettings() {
+    const allow = document.getElementById('allow-player').checked;
+    const moderate = document.getElementById('moderate-player').checked;
+    const maxPerDay = document.getElementById('max-per-day').value;
+    const r = await post('/api/admin/settings', {
+        allow_player: allow.toString(),
+        moderate: moderate.toString(),
+        max_per_day: maxPerDay
+    });
+    toast(r.ok ? '💾 Настройки сохранены' : '❌ Ошибка', !r.ok);
+}
+</script>
+</body>
+</html>

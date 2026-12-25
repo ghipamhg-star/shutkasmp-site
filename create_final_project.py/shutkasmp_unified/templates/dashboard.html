@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Кабинет — ShutkaSMP</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .admin-link {
+            background: linear-gradient(135deg, #c86bfa, #e0447c);
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 15px;
+            display: inline-block;
+            margin-top: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .admin-link:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(200, 107, 250, 0.4);
+        }
+        .admin-badge {
+            background: #c86bfa;
+            color: #fff;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+        .admin-nav-link { color: #c86bfa !important; }
+    </style>
+</head>
+<body>
+    <div class="background"></div>
+    <nav class="navbar">
+        <a href="/" class="logo">
+            <img class="logo-mark" src="/static/mark.svg" alt="">
+            SHUTKA<span class="logo-accent">SMP</span>
+        </a>
+        <ul class="nav-links">
+            <li><a href="/">Главная</a></li>
+            <li><a href="/market">Маркет</a></li>
+            <li><a href="/news">Новости</a></li>
+            <li><a href="/donate">Поддержка</a></li>
+            {% if user.is_admin %}
+            <li><a href="/admin" class="admin-nav-link">Админка</a></li>
+            {% endif %}
+            <li><a href="/logout">Выйти</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h2>👤 Личный кабинет</h2>
+        <div class="profile-card">
+            <div class="avatar">👾</div>
+            <div class="info">
+                <h3>{{ user.username }}{% if user.is_admin %}<span class="admin-badge">АДМИН</span>{% endif %}</h3>
+                <p>ID: {{ user.id }}</p>
+                <p>Звание: <span class="role">{{ user.role }}</span></p>
+                <p>Баланс: <span class="money">{{ user.balance }} монет</span></p>
+            </div>
+        </div>
+
+        {% if business %}
+        <div class="biz-card">
+            <h3>🏢 Ваш Бизнес: {{ business.type }}</h3>
+            <p>Уровень: {{ business.level }}</p>
+            <p>Касса: {{ business.cash }} монет</p>
+        </div>
+        {% else %}
+        <p style="text-align:center; color:#777;">У вас пока нет бизнеса. Откройте его в боте командой /biz</p>
+        {% endif %}
+
+        <div class="stats-grid">
+            <div class="stat-box">
+                <h4>📦 Товаров на рынке</h4>
+                <p>{{ my_items_count }}</p>
+            </div>
+            <div class="stat-box">
+                <h4>🏆 Статус</h4>
+                <p>Одобрен</p>
+            </div>
+        </div>
+
+        <h3>🛒 Последние предложения на рынке</h3>
+        <div class="market-list">
+            {% for item in market_items %}
+            <div class="market-item">
+                <span class="item-name">{{ item.item_name }}</span>
+                <span class="item-price">{{ item.price }} монет</span>
+                <small>Продавец: {{ item.seller_id }}</small>
+            </div>
+            {% endfor %}
+        </div>
+        <a href="/market" class="btn btn-secondary" style="display:block; text-align:center; margin-top:20px;">Перейти на полный рынок</a>
+
+        {% if user.is_admin %}
+        <div style="text-align:center;">
+            <a href="/admin" class="admin-link">🛡 Открыть админ-панель</a>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>

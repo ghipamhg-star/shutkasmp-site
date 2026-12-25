@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ShutkaSMP — закрытый Minecraft SMP по заявкам. Кроссплей Bedrock + Java, гриф разрешён, экономика через Telegram-бота, бизнесы, кланы и 40 ивент-режимов.">
+    <meta name="theme-color" content="#150a12">
+    <meta property="og:title" content="ShutkaSMP — SMP по заявкам · Bedrock + Java">
+    <meta property="og:image" content="/static/logo.jpg">
+    <title>ShutkaSMP — SMP по заявкам · Bedrock + Java</title>
+    <link rel="icon" type="image/svg+xml" href="/static/mark.svg">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="background"></div>
+<canvas id="pixels" aria-hidden="true"></canvas>
+
+<nav class="navbar" id="navbar">
+    <a class="logo" href="/" aria-label="ShutkaSMP — на главную">
+        <img class="logo-mark" src="/static/mark.svg" alt="">
+        SHUTKA<span class="logo-accent">SMP</span>
+    </a>
+    <ul class="nav-links">
+        <li><a href="#top" data-nav="top">Главная</a></li>
+        <li><a href="#steps" data-nav="steps">Как зайти</a></li>
+        <li><a href="#economy" data-nav="economy">Экономика</a></li>
+        <li><a href="/market">Маркет</a></li>
+        <li><a href="/news">Новости</a></li>
+        <li><a href="/rules">Правила</a></li>
+        <li><a href="/donate">Поддержка</a></li>
+        {% if user and user.is_admin %}<li><a href="/admin" class="admin-nav-link">Админка</a></li>{% endif %}
+        {% if user %}
+            <li><a href="/dashboard" class="btn-login">{{ user.username }}</a></li>
+            <li><a href="/logout" class="btn-logout">Выйти</a></li>
+        {% else %}
+            <li><a href="/login" class="btn-login">Войти</a></li>
+        {% endif %}
+    </ul>
+</nav>
+
+<!-- ПОЛОСА НОВОСТЕЙ В СТИЛЕ MODRINTH -->
+{% if latest_news %}
+<section class="news-ticker">
+    <div class="news-ticker-head">
+        <div class="news-ticker-title">📰 Последние новости</div>
+        <a href="/news" class="news-ticker-more">Все новости →</a>
+    </div>
+    <div class="news-scroll">
+        {% for n in latest_news %}
+        <a href="/news" class="news-card-ticker {% if n.get('pinned') %}pinned{% endif %}">
+            {% if n.get('image') %}
+                <img src="/static/news_images/{{ n.image }}" alt="{{ n.title }}" class="news-card-img">
+            {% else %}
+                <div class="news-card-img-placeholder">
+                    {{ categories.get(n.get('category', 'updates'), {}).get('icon', '📰') }}
+                </div>
+            {% endif %}
+            {% if n.get('pinned') %}<span class="news-card-pin">📌</span>{% endif %}
+            <div class="news-card-body">
+                <div class="news-card-cat">{{ categories.get(n.get('category', 'updates'), {}).get('name', 'Новости') }}</div>
+                <div class="news-card-title">{{ n.title }}</div>
+                <div class="news-card-meta">{{ n.created_at }} · 👁 {{ n.get('views', 0) }}</div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+        <span>ЗАКРЫТЫЙ SMP <b>◆</b></span><span>BEDROCK + JAVA <b>◆</b></span><span>ГРИФ РАЗРЕШЁН <b>◆</b></span><span>PvP БЕЗ ТАРГЕТА <b>◆</b></span><span>40 ИВЕНТ-РЕЖИМОВ <b>◆</b></span><span>РЫНОК ИГРОКОВ <b>◆</b></span><span>ЗАЯВКИ ОТКРЫТЫ <b>◆</b></span><span>KZ · UTC+5 <b>◆</b></span>
+        <span>ЗАКРЫТЫЙ SMP <b>◆</b></span><span>BEDROCK + JAVA <b>◆</b></span><span>ГРИФ РАЗРЕШЁН <b>◆</b></span><span>PvP БЕЗ ТАРГЕТА <b>◆</b></span><span>40 ИВЕНТ-РЕЖИМОВ <b>◆</b></span><span>РЫНОК ИГРОКОВ <b>◆</b></span><span>ЗАЯВКИ ОТКРЫТЫ <b>◆</b></span><span>KZ · UTC+5 <b>◆</b></span>
+    </div>
+</div>
+
+<header class="hero" id="top">
+    <div class="hero-stage reveal">
+        <span class="stage-sticker">SEASON 1</span>
+        <div class="logo-frame" id="logoFrame" title="Кликни — будет пиксельный взрыв">
+            <img src="/static/logo.jpg" alt="Логотип ShutkaSMP — 3D-буквы ШУТКА SMP">
+        </div>
+        <div class="stage-hint">// официальный логотип сервера · кликни по нему</div>
+    </div>
+
+    <div class="hero-grid">
+        <div class="hero-left reveal" style="--d:.1s">
+            <div class="badge-row">
+                <span class="badge live"><span class="dot"></span>ПРИЁМ ЗАЯВОК ОТКРЫТ</span>
+                <span class="badge">BEDROCK + JAVA</span>
+                <span class="badge">KZ · UTC+5</span>
+            </div>
+            <h1>ГРИФ РАЗРЕШЁН.<br><span class="highlight">ВХОД — ПО ЗАЯВКАМ.</span></h1>
+            <p>Закрытый SMP с кроссплеем <b>Bedrock + Java</b>: экономика живёт в Telegram-боте — бизнесы, кланы, рынок с динамическими ценами и кредиты. IP знают только одобренные игроки. Никакого креатива за донат: статусы — это понты, а не читы.</p>
+            <div class="buttons">
+                <a href="https://t.me/shutka_smp_robot" target="_blank" class="btn btn-primary">📝 Подать заявку</a>
+                {% if user %}
+                    <a href="/dashboard" class="btn btn-secondary">👤 Личный кабинет</a>
+                {% else %}
+                    <a href="/login" class="btn btn-secondary">Войти через Telegram</a>
+                {% endif %}
+            </div>
+            <div class="hero-meta">10 СЛОТОВ · КРОССПЛЕЙ <b>BEDROCK + JAVA</b> · IP <b>ТОЛЬКО ПОСЛЕ ОДОБРЕНИЯ</b></div>
+        </div>
+
+        <aside class="server-card reveal" style="--d:.2s">
+            <span class="sticker">CROSSPLAY</span>
+            {% if user %}
+                <div class="sc-head">Твой доступ <span class="badge live"><span class="dot"></span>ОТКРЫТ</span></div>
+                <div class="sc-row"><span class="sc-label">Адрес</span><span class="sc-value" id="ip-value">ShutkaSMP.aternos.me</span></div>
+                <div class="sc-row"><span class="sc-label">Порт Bedrock</span><span class="sc-value green">19132</span></div>
+                <div class="sc-row"><span class="sc-label">Порт Java</span><span class="sc-value">53752</span></div>
+                <div class="sc-row"><span class="sc-label">Версия</span><span class="sc-value">Bedrock 26.62.1 + Java</span></div>
+                <div class="sc-row"><span class="sc-label">Игрок</span><span class="sc-value">{{ user.username }}</span></div>
+                <div style="margin-top:16px;"><button class="copy-btn" onclick="copyIP(this)">КОПИРОВАТЬ IP</button></div>
+                <p class="sc-note">Доступ именной — <b>не передавай IP третьим лицам</b>. Сервер на Aternos: если оффлайн, пни админов в <a href="https://t.me/+gYJFLQIR8WliZTU0" target="_blank">чате</a>.</p>
+            {% else %}
+                <div class="sc-head">Доступ к серверу <span class="badge lock-badge">🔒 ЗАКРЫТ</span></div>
+                <div class="sc-row"><span class="sc-label">Адрес</span><span class="sc-value locked">••••••••••••••</span></div>
+                <div class="sc-row"><span class="sc-label">Порт Bedrock</span><span class="sc-value locked">•••••</span></div>
+                <div class="sc-row"><span class="sc-label">Порт Java</span><span class="sc-value locked">•••••</span></div>
+                <div class="sc-row"><span class="sc-label">Платформы</span><span class="sc-value">Bedrock + Java</span></div>
+                <div class="sc-row"><span class="sc-label">Доступ</span><span class="sc-value">по заявке</span></div>
+                <a href="https://t.me/shutka_smp_robot" target="_blank" class="btn btn-primary access-cta">🔒 Получить IP в боте</a>
+                <p class="sc-note">IP закрыт от посторонних. Бот выдаёт его командой <b>/ip</b> только одобренным игрокам: заявка → ✅ → адрес.</p>
+            {% endif %}
+        </aside>
+    </div>
+</header>
+
+{% set pct = (players|default(0)) * 100 // (goal|default(100)) %}
+<div class="stats-strip">
+    <div class="stat reveal"><div class="stat-num">{{ players|default(0) }}<small> / {{ goal|default(100) }}</small></div><div class="stat-label">Одобренных игроков</div><div class="progress"><div class="progress-fill" style="width: {{ [pct, 100]|min }}%"></div></div></div>
+    <div class="stat reveal" style="--d:.08s"><div class="stat-num">{{ lots|default(0) }}</div><div class="stat-label">Лотов на рынке</div></div>
+    <div class="stat reveal" style="--d:.16s"><div class="stat-num">{{ packs|default(0) }}</div><div class="stat-label">Штук в продаже</div></div>
+    <div class="stat reveal" style="--d:.24s"><div class="stat-num">40</div><div class="stat-label">Ивент-режимов</div></div>
+</div>
+
+<section class="section" id="steps">
+    <div class="section-head reveal">
+        <div class="kicker">// 01 — КАК ЗАЙТИ</div>
+        <h2>Четыре шага до сервера</h2>
+        <p>Заявка занимает ~3 минуты. Отклонили? Не драма — повторная подача через 24 часа.</p>
+    </div>
+    <div class="steps">
+        <div class="step reveal"><span class="step-num">01</span><h3>Заявка</h3><p>Напиши <code>/start</code> боту и ответь на 11 вопросов. В конце — история твоего персонажа (можно «Нет истории»).</p></div>
+        <div class="step reveal" style="--d:.08s"><span class="step-num">02</span><h3>Проверка</h3><p>Анкету смотрят админы вручную. Возраст, опыт, адекватность. Отказ — повтор через 24 ч.</p></div>
+        <div class="step reveal" style="--d:.16s"><span class="step-num">03</span><h3>Доступ</h3><p>После ✅ бот пришлёт ссылку на чат, а закрытый IP и порты для Bedrock и Java — командой <code>/ip</code>.</p></div>
+        <div class="step reveal" style="--d:.24s"><span class="step-num">04</span><h3>Игра</h3><p>Стройся, торгуй, открывай бизнес. Гриф разрешён, таргет и читы — нет. Правила: <code>/rules</code>.</p></div>
+    </div>
+</section>
+
+<section class="section" id="economy">
+    <div class="section-head reveal">
+        <div class="kicker">// 02 — ЭКОНОМИКА</div>
+        <h2>Всё работает через бота</h2>
+        <p>Монеты — одна валюта на сервере и в Telegram. Сайт показывает те же данные, что и бот.</p>
+    </div>
+    <div class="bento">
+    <div class="b-card reveal" onclick="this.classList.toggle('open')">
+        <div class="b-icon">🏢</div><h3>Бизнесы</h3>
+        <p>Открытие за 20 000 монет. Прибыль раз в 24 часа, налог 10%, прокачка до 5 уровня. Конкурентов можно грабить раз в сутки.</p>
+        <div class="b-more">
+            <p>💡 <b>Зачем:</b> это твой пассивный доход. Открыл бизнес → раз в сутки собираешь прибыль → качаешь уровень → растёт доход. На 5 уровне бизнес приносит в разы больше, чем на 1.</p>
+            <p>⚔️ <b>Рейды:</b> можно ограбить конкурента раз в 24 часа. Успех не гарантирован — при провале платишь штраф. Держи кассу небольшой, чтобы не терять.</p>
+            <p>🎯 <b>Цель:</b> стать самым богатым в Книге Форбс. Бизнес — главный способ фармить монеты без казино.</p>
+        </div>
+        <div class="chips"><span class="chip">20K старт</span><span class="chip">5 уровней</span><span class="chip">рейды 24ч</span></div>
+    </div>
+    <div class="b-card reveal" style="--d:.08s" onclick="this.classList.toggle('open')">
+        <div class="b-icon">🛒</div><h3>Рынок игроков</h3>
+        <p>Цены живые: спрос двигает их от 0.7× до 1.5× от базовой. Продавай через <code>/sell</code>, покупай через <code>/market</code>.</p>
+        <div class="b-more">
+            <p>💡 <b>Зачем:</b> торговать ресурсами, которые ты нафармил, и покупать то, что нужно для стройки или бизнеса. Цены меняются от спроса — можно играть на разнице.</p>
+            <p>📦 <b>Лимит:</b> до 10 объявлений на игрока. Снимать лишнее — <code>/delitem ID</code>.</p>
+        </div>
+        <div class="chips"><span class="chip">0.7×–1.5×</span><span class="chip">безопасная сделка</span></div>
+    </div>
+    <div class="b-card reveal" style="--d:.16s" onclick="this.classList.toggle('open')">
+        <div class="b-icon">🏦</div><h3>Банк</h3>
+        <p>Депозит 5% в неделю (до 10% при перегрузке кредитами). Кредит до 50 000 под 10%: верни половину за 30 дней, иначе бизнес изымут.</p>
+        <div class="b-more">
+            <p>💡 <b>Депозит</b> — копилка, которая растёт сама. Но пока у тебя активен кредит, депозит пополнять нельзя.</p>
+            <p>⚠️ <b>Кредит</b> — палка о двух концах: верни половину долга за 30 дней, иначе бизнес изымут и кредитная история испорчена навсегда.</p>
+        </div>
+        <div class="chips"><span class="chip">5%/нед</span><span class="chip">кредит ≤50K</span></div>
+    </div>
+    <div class="b-card reveal" onclick="this.classList.toggle('open')">
+        <div class="b-icon">🛡</div><h3>Кланы</h3>
+        <p>Создание — 50 000 монет, до 20 участников, общий банк. Кланы ссорятся, союзничают и делят рынок.</p>
+        <div class="b-more">
+            <p>💡 <b>Зачем:</b> вместе легче держать рынок, отбивать рейды и выигрывать ивенты. Общий банк клана — твоя страховка.</p>
+        </div>
+        <div class="chips"><span class="chip">50K</span><span class="chip">до 20 игроков</span></div>
+    </div>
+    <div class="b-card reveal" style="--d:.08s" onclick="this.classList.toggle('open')">
+        <div class="b-icon">🎲</div><h3>Казино и бонусы</h3>
+        <p><code>/daily</code> — 1500–3500 монет каждые 24 ч. Казино: ставка от 100, на 5–6 забираешь ×2. Кулдаун 20 секунд.</p>
+        <div class="b-more">
+            <p>💡 <b>Ежедневка</b> — стабильный доход без риска. <b>Казино</b> — чистая удача: шанс на ×2 низкий, на длинной дистанции ты в минусе. Играй на то, что не жалко.</p>
+        </div>
+        <div class="chips"><span class="chip">×2</span><span class="chip">daily 24ч</span></div>
+    </div>
+    <div class="b-card reveal" style="--d:.16s" onclick="this.classList.toggle('open')">
+        <div class="b-icon">🎭</div><h3>Ивенты</h3>
+        <p>40 социальных режимов: Мафия, Бункер, Шпион, Among Us… Старт от 10 игроков, кулдаун между играми — 7 дней.</p>
+        <div class="b-more">
+            <p>💡 <b>Зачем:</b> не только фармить, но и тусить. Ивенты дают монеты и титулы чемпионов, а ещё — знакомства с командой.</p>
+        </div>
+        <div class="chips"><span class="chip">40 режимов</span><span class="chip">от 10 игроков</span></div>
+    </div>
+</div>
+</section>
+
+<section class="section" id="rules">
+    <div class="section-head reveal">
+        <div class="kicker">// 03 — ЗАКОНЫ</div>
+        <h2>Коротко о правилах</h2>
+        <p>Полная версия — на странице <a href="/rules">правил</a> и в боте: <code>/rules</code>.</p>
+    </div>
+    <div class="rules-cols">
+        <div class="rule-col ban reveal"><h3>⛔ БАН</h3><ul><li>Читы, X-Ray, полёты, автокликеры, ESP</li><li>Скины, скрывающие хитбокс</li><li>Дюп, багоюз, соучастие с читером</li><li>Продажа игровых ценностей за реал</li><li>Реклама сторонних проектов</li><li>Передача закрытого IP посторонним</li></ul></div>
+        <div class="rule-col warn reveal" style="--d:.08s"><h3>⚠️ МУТ / ВАРН</h3><ul><li>Спам, флуд, засорение чата</li><li>Нацизм, расизм, доксинг</li><li>Скам: 1 раз — бан 1 день, 2 — неделя, 3 — навсегда</li><li>Кемпинг спавна и таргет 24/7</li></ul></div>
+        <div class="rule-col ok reveal" style="--d:.16s"><h3>✅ РАЗРЕШЕНО</h3><ul><li>Воровство, гриферство, рейды баз</li><li>PvP — если это не таргет</li><li>Лёгкий трэштолк без перехода на личности</li><li>Бизнесы, торговля, клановые войны</li></ul></div>
+    </div>
+</section>
+
+<section class="section" id="faq">
+    <div class="section-head reveal">
+        <div class="kicker">// 04 — FAQ</div>
+        <h2>Частые вопросы</h2>
+    </div>
+    <div class="faq reveal">
+        <details><summary>Я новичок, с чего начать?</summary><div class="faq-body">Заходи в бота <a href="https://t.me/shutka_smp_robot" target="_blank">@shutka_smp_robot</a>, пиши <code>/start</code> и отвечай на 11 вопросов. После одобрения админами — IP, чат и доступ к сайту. Весь путь ~3 минуты.</div></details>
+        <details><summary>Почему IP скрыт?</summary><div class="faq-body">Сервер закрытый и работает по заявкам: адрес и порты знают только одобренные игроки. Это защита от рандомов и читеров-однодневок. Схема: заявка → одобрение → команда <code>/ip</code> в боте.</div></details>
+        <details><summary>Какая версия и платформа?</summary><div class="faq-body">Кроссплей: <b>Bedrock 26.62.1</b> (телефоны, ПК, консоли) и <b>Java</b> на ПК — играем вместе. Точные адрес и порты для обеих платформ выдаёт бот после одобрения заявки.</div></details>
+        <details><summary>Гриф реально разрешён?</summary><div class="faq-body">Да: воровство, рейды и PvP — часть игры. Но таргет (преследование 24/7), кемпинг спавна и читы — наказываются. Прячь сундуки и стройся в укромном месте: плагина на приват нет.</div></details>
+        <details><summary>Как заработать монеты без доната?</summary><div class="faq-body"><code>/daily</code> (1500–3500/сутки), прибыль бизнеса, продажа ресурсов на рынке, победы в ивентах и квесты — за целую ветку дают титул Чемпиона и <b>500 000</b> монет.</div></details>
+        <details><summary>Где взять Telegram ID для входа на сайт?</summary><div class="faq-body">Напиши боту <a href="https://t.me/shutka_smp_robot" target="_blank">@shutka_smp_robot</a> команду <code>/id</code> — он пришлёт твой ID. Вставь его на странице входа.</div></details>
+        <details><summary>Зачем поддерживать проект?</summary><div class="faq-body">Это добровольное «спасибо» создателю — <b>на кофе или обед</b>. Никаких VIP-привилегий: донат не даёт креатив, полёт или преимущества. Реквизиты и повод — на странице <a href="/donate">поддержки</a>.</div></details>
+        <details><summary>Что за цель «100 игроков»?</summary><div class="faq-body">Когда наберём <b>100 одобренных игроков</b> — переезд на мощный хостинг и глобальная раздача подарков. Прогресс виден вверху страницы и в боте: <code>/100</code>.</div></details>
+    </div>
+</section>
+
+<div class="cta-band">
+    <div class="cta-inner reveal">
+        <div>
+            <h2>Готов занять слот?</h2>
+            <p>Заявка ~3 минуты. Одобрение — вручную, так что без ботов и рандомов на сервере.</p>
+        </div>
+        <div class="buttons" style="margin:0;">
+            <a href="https://t.me/shutka_smp_robot" target="_blank" class="btn btn-primary">🤖 Бот регистрации</a>
+            <a href="https://t.me/shutkasmpchannel" target="_blank" class="btn btn-secondary">📣 Канал</a>
+        </div>
+    </div>
+</div>
+
+<footer>
+    <div class="footer-grid">
+        <div class="footer-col">
+            <h4><img class="logo-mark" src="/static/mark.svg" alt="">SHUTKA SMP</h4>
+            <p>Закрытый SMP по заявкам из Казахстана. Кроссплей Bedrock + Java. Гриф можно, таргет нельзя. Экономика, бизнесы и ивенты — всё через Telegram-бота.</p>
+        </div>
+        <div class="footer-col">
+            <h4>Навигация</h4>
+            <ul>
+                <li><a href="/market">Рынок игроков</a></li>
+                <li><a href="/news">Новости</a></li>
+                <li><a href="/rules">Правила</a></li>
+                <li><a href="/donate">Поддержка проекта</a></li>
+                <li><a href="/login">Вход в кабинет</a></li>
+            </ul>
+        </div>
+        <div class="footer-col">
+            <h4>Контакты</h4>
+            <ul>
+                <li><a href="https://t.me/shutkasmpchannel" target="_blank">📣 Telegram-канал</a></li>
+                <li><a href="https://t.me/shutka_smp_robot" target="_blank">🤖 Бот @shutka_smp_robot</a></li>
+                <li><a href="https://t.me/+gYJFLQIR8WliZTU0" target="_blank">💬 Чат сервера</a></li>
+            </ul>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <span>© 2026 ShutkaSMP · не аффилирован с Mojang / Microsoft</span>
+        <span>сделано в Казахстане 🇰🇿 · время сервера UTC+5</span>
+    </div>
+</footer>
+
+<script>
+(function () {
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var canvas = document.getElementById('pixels');
+    if (!canvas) return;
+    var ctx = canvas.getContext('2d');
+    var COLORS = ['#c86bfa', '#e0447c', '#8a3fd1', '#f2a9d0', '#5e2b9e'];
+    var parts = [], burst = [], W = 0, H = 0, dpr = 1, last = 0, raf = 0;
+    var canRound = typeof ctx.roundRect === 'function';
+    function sq(x, y, s, r) { if (canRound) { ctx.beginPath(); ctx.roundRect(x, y, s, s, r); ctx.fill(); } else ctx.fillRect(x, y, s, s); }
+    function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth; H = window.innerHeight;
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        var target = Math.min(100, Math.floor(W * H / 18000));
+        while (parts.length < target) parts.push(spawn(true));
+        parts.length = target;
+    }
+    function spawn(anywhere) {
+        var s = [3, 5, 7, 9][Math.floor(Math.random() * 4)];
+        return { x: Math.random() * W, y: anywhere ? Math.random() * H : H + 20, s: s,
+            c: COLORS[Math.floor(Math.random() * COLORS.length)],
+            vy: -(6 + Math.random() * 14), vx: (Math.random() - .5) * 8,
+            a: .1 + Math.random() * .3, ph: Math.random() * 6.28, depth: .3 + Math.random() * .7 };
+    }
+    function frame(t) {
+        raf = requestAnimationFrame(frame);
+        var dt = Math.min(.05, (t - last) / 1000 || .016); last = t;
+        ctx.clearRect(0, 0, W, H);
+        var scroll = window.scrollY || 0;
+        for (var i = 0; i < parts.length; i++) {
+            var p = parts[i];
+            p.y += p.vy * dt; p.x += p.vx * dt; p.ph += dt;
+            if (p.y < -20) { parts[i] = spawn(false); continue; }
+            if (p.x < -20) p.x = W + 10; if (p.x > W + 20) p.x = -10;
+            var alpha = p.a * (0.7 + 0.3 * Math.sin(p.ph));
+            var py = p.y - scroll * .06 * p.depth;
+            py = ((py % (H + 40)) + H + 40) % (H + 40) - 20;
+            var px = Math.round(p.x); py = Math.round(py);
+            ctx.fillStyle = p.c;
+            if (p.s >= 7) { ctx.globalAlpha = alpha * .22; sq(px - 3, py - 3, p.s + 6, 3); }
+            ctx.globalAlpha = alpha; sq(px, py, p.s, 1.5);
+        }
+        for (var j = burst.length - 1; j >= 0; j--) {
+            var b = burst[j];
+            b.life -= dt; if (b.life <= 0) { burst.splice(j, 1); continue; }
+            b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 260 * dt;
+            ctx.globalAlpha = Math.max(0, b.life / b.max);
+            ctx.fillStyle = b.c; sq(Math.round(b.x), Math.round(b.y), b.s, 1.5);
+        }
+        ctx.globalAlpha = 1;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    if (!reduce) raf = requestAnimationFrame(frame);
+    else { last = 0; frame(0); cancelAnimationFrame(raf); }
+    document.addEventListener('visibilitychange', function () {
+        if (reduce) return;
+        if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
+        else if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    });
+    var frameEl = document.getElementById('logoFrame');
+    if (frameEl && !reduce && window.matchMedia('(pointer: fine)').matches) {
+        var tiltRaf = 0;
+        frameEl.addEventListener('pointermove', function (e) {
+            if (tiltRaf) return;
+            tiltRaf = requestAnimationFrame(function () {
+                tiltRaf = 0;
+                var r = frameEl.getBoundingClientRect();
+                var x = (e.clientX - r.left) / r.width - .5;
+                var y = (e.clientY - r.top) / r.height - .5;
+                frameEl.style.transform = 'rotateY(' + (x * 10) + 'deg) rotateX(' + (-y * 8) + 'deg)';
+            });
+        });
+        frameEl.addEventListener('pointerleave', function () { frameEl.style.transform = ''; });
+    }
+    if (frameEl) {
+        frameEl.addEventListener('click', function () {
+            var r = frameEl.getBoundingClientRect();
+            var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+            for (var i = 0; i < 26; i++) {
+                var ang = Math.random() * 6.28, sp = 120 + Math.random() * 260;
+                burst.push({ x: cx + (Math.random() - .5) * r.width * .6, y: cy + (Math.random() - .5) * r.height * .6,
+                    vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 120,
+                    s: [4, 6, 8][Math.floor(Math.random() * 3)],
+                    c: COLORS[Math.floor(Math.random() * COLORS.length)], life: .9, max: .9 });
+            }
+            if (burst.length > 220) burst.splice(0, burst.length - 220);
+            if (reduce) { last = 0; frame(0); cancelAnimationFrame(raf); }
+        });
+    }
+    var revealEls = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window && !reduce) {
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+        }, { threshold: .12 });
+        revealEls.forEach(function (el) { io.observe(el); });
+    } else revealEls.forEach(function (el) { el.classList.add('in'); });
+    var nav = document.getElementById('navbar');
+    function onScroll() { nav.classList.toggle('scrolled', (window.scrollY || 0) > 8); }
+    window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+    var links = document.querySelectorAll('[data-nav]');
+    var map = {};
+    links.forEach(function (a) { map[a.getAttribute('data-nav')] = a; });
+    if ('IntersectionObserver' in window) {
+        var so = new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) {
+                if (en.isIntersecting) {
+                    links.forEach(function (a) { a.removeAttribute('aria-current'); });
+                    var a = map[en.target.id];
+                    if (a) a.setAttribute('aria-current', 'true');
+                }
+            });
+        }, { rootMargin: '-40% 0px -55% 0px' });
+        ['top', 'steps', 'economy', 'rules', 'faq'].forEach(function (id) {
+            var el = document.getElementById(id); if (el) so.observe(el);
+        });
+    }
+})();
+{% if user %}
+function copyIP(btn) {
+    var ip = document.getElementById('ip-value').textContent.trim();
+    function done() {
+        btn.textContent = 'СКОПИРОВАНО ✓'; btn.classList.add('copied');
+        setTimeout(function () { btn.textContent = 'КОПИРОВАТЬ IP'; btn.classList.remove('copied'); }, 1600);
+    }
+    function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = ip; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) {}
+        document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(ip).then(done).catch(fallback);
+    } else { fallback(); }
+}
+{% endif %}
+</script>
+<script>
+(function () {
+  var scroll = document.querySelector('.news-scroll');
+  if (!scroll) return;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return;
+
+  var speed = 0.5;          // пикселей за кадр
+  var paused = false;
+  var raf;
+
+  function step() {
+    if (!paused) {
+      scroll.scrollLeft += speed;
+      // когда доскроллили до конца — плавно в начало
+      if (scroll.scrollLeft >= scroll.scrollWidth - scroll.clientWidth - 1) {
+        scroll.scrollLeft = 0;
+      }
+    }
+    raf = requestAnimationFrame(step);
+  }
+
+  // пауза при наведении, чтобы можно было прочитать
+  scroll.addEventListener('mouseenter', function () { paused = true; });
+  scroll.addEventListener('mouseleave', function () { paused = false; });
+  scroll.addEventListener('touchstart', function () { paused = true; }, { passive: true });
+  scroll.addEventListener('touchend', function () {
+    setTimeout(function () { paused = false; }, 2000);
+  });
+
+  // не крутим, если новостей мало и они влезают в экран
+  if (scroll.scrollWidth > scroll.clientWidth + 10) {
+    raf = requestAnimationFrame(step);
+  }
+})();
+</script>
+</body>
+</html>

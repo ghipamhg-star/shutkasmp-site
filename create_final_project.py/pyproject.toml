@@ -1,0 +1,11 @@
+[project]
+name = "create-final-project-py"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "aiogram>=3.34.0",
+    "fastapi>=0.168.4",
+    "jinja2>=3.1.6",
+    "the-new-hotness>=1.5.0",
+    "uvicorn>=0.58.0",
+]

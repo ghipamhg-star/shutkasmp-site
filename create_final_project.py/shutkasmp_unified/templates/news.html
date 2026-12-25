@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Новости — ShutkaSMP</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .news-wrap { max-width: 900px; margin: 0 auto; padding: 80px 20px 40px; }
+        .news-wrap h1 { color: #f0c8ff; font-size: 28px; margin-bottom: 20px; }
+        .news-filters { display: flex; gap: 10px; margin-bottom: 30px; flex-wrap: wrap; }
+        .news-filter { background: #1a0a14; border: 1px solid #3a1a2e; color: #c86bfa; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; text-decoration: none; }
+        .news-filter.active { background: #c86bfa; color: #fff; border-color: #c86bfa; }
+        .news-card { background: #1a0a14; border: 1px solid #3a1a2e; border-radius: 12px; padding: 24px; margin-bottom: 16px; }
+        .news-card.pinned { border-color: #c86bfa; box-shadow: 0 0 20px rgba(200, 107, 250, 0.15); }
+        .news-title { color: #f0c8ff; font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+        .news-meta { color: #5a4a6a; font-size: 13px; margin-bottom: 14px; }
+        .news-text { color: #c9b8d8; font-size: 15px; line-height: 1.6; white-space: pre-wrap; }
+        .news-image { max-width: 100%; border-radius: 8px; margin-top: 14px; }
+        .category-badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 12px; margin-right: 8px; color: #fff; }
+        .tag { display: inline-block; background: #2a1a2e; color: #c86bfa; padding: 3px 10px; border-radius: 4px; font-size: 12px; margin-right: 6px; margin-top: 10px; }
+        .empty { color: #5a4a6a; text-align: center; padding: 40px; font-size: 14px; }
+        .submit-btn { display: inline-block; background: #c86bfa; color: #fff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-size: 14px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+<div class="background"></div>
+
+<nav class="navbar">
+    <a href="/" class="logo">
+        <img class="logo-mark" src="/static/mark.svg" alt="">
+        SHUTKA<span class="logo-accent">SMP</span>
+    </a>
+    <ul class="nav-links">
+        <li><a href="/">Главная</a></li>
+        <li><a href="/market">Маркет</a></li>
+        <li><a href="/news" style="color:#c86bfa;">Новости</a></li>
+        {% if user %}<li><a href="/dashboard">Кабинет</a></li>{% else %}<li><a href="/login">Войти</a></li>{% endif %}
+    </ul>
+</nav>
+
+<div class="news-wrap">
+    <h1>📰 Новости сервера</h1>
+
+    {% if user %}
+    <a href="/news/submit" class="submit-btn">✍️ Опубликовать новость</a>
+    {% endif %}
+
+    <div class="news-filters">
+        <a href="/news" class="news-filter {% if not current_category %}active{% endif %}">📋 Все</a>
+        {% for cat_id, cat in categories.items() %}
+        <a href="/news?category={{ cat_id }}" class="news-filter {% if current_category == cat_id %}active{% endif %}">
+            {{ cat.icon }} {{ cat.name }}
+        </a>
+        {% endfor %}
+    </div>
+
+    {% if news %}
+        {% for n in news %}
+        <div class="news-card {% if n.get('pinned') %}pinned{% endif %}" {% if n.get('custom_css') %}style="{{ n.custom_css }}"{% endif %}>
+            <div class="news-title">
+                {% if n.get('pinned') %}📌 {% endif %}
+                <span class="category-badge" style="background:{{ categories.get(n.get('category', 'updates'), {}).get('color', '#c86bfa') }};">
+                    {{ categories.get(n.get('category', 'updates'), {}).get('icon', '📰') }} {{ categories.get(n.get('category', 'updates'), {}).get('name', 'Другое') }}
+                </span>
+                {{ n.title }}
+            </div>
+            <div class="news-meta">{{ n.created_at }} · {{ n.author }} · 👁 {{ n.get('views', 0) }}</div>
+            <div class="news-text">{{ n.text }}</div>
+            {% if n.get('image') %}
+            <img src="/static/news_images/{{ n.image }}" class="news-image">
+            {% endif %}
+            {% if n.get('tags') %}
+            <div>
+                {% for tag in n.tags %}<span class="tag">#{{ tag }}</span>{% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty">Новостей пока нет. Загляни позже 🕐</div>
+    {% endif %}
+</div>
+</body>
+</html>

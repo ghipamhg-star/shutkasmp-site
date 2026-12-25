@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход — ShutkaSMP</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="background"></div>
+    <nav class="navbar">
+        <a href="/" class="logo" aria-label="ShutkaSMP — на главную">
+            <img class="logo-mark" src="/static/mark.svg" alt="">
+            SHUTKA<span class="logo-accent">SMP</span>
+        </a>
+    </nav>
+
+    <div class="auth-container">
+
+        <div class="newbie-block">
+            <div class="newbie-icon">🆕</div>
+            <h3>Ты ещё не в команде?</h3>
+            <p>Сначала пройди заявку в Telegram-боте — это займёт ~3 минуты.
+               Админы проверят вручную, и после одобрения ты получишь доступ к серверу и сайту.</p>
+            <a href="https://t.me/shutka_smp_robot" target="_blank" class="btn btn-primary">
+                🤖 Открыть бота и подать заявку
+            </a>
+            <p class="newbie-hint">Уже подал заявку? Жди ответа от админов — они напишут в боте.</p>
+        </div>
+
+        <div class="divider"><span>или</span></div>
+
+        <h2>Вход для одобренных игроков</h2>
+        {% if error %}
+            <div class="error">{{ error }}</div>
+        {% endif %}
+        <p class="login-hint">
+            Если заявка одобрена — введи свой Telegram ID.
+            Узнать его можно прямо в нашем боте: напиши <b>/id</b> боту
+            <a href="https://t.me/shutka_smp_robot" target="_blank">@shutka_smp_robot</a>
+        </p>
+
+        <form action="/login" method="post">
+            <input type="text" name="tg_id" placeholder="Ваш Telegram ID" required>
+            <button type="submit" class="btn btn-primary">Войти</button>
+        </form>
+
+        <div class="links">
+            <a href="/">← На главную</a>
+        </div>
+    </div>
+</body>
+</html>

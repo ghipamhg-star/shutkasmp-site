@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Рынок - ShutkaSMP</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="background"></div>
+    <nav class="navbar">
+        <div class="logo">SHUTKA SMP</div>
+        <ul class="nav-links">
+            <li><a href="/">Главная</a></li>
+            <li><a href="/dashboard">Кабинет</a></li>
+            <li><a href="/logout">Выйти</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h2>🛒 Рынок Игроков</h2>
+        <p>Покупайте предметы напрямую у других игроков. Покупка происходит через бота.</p>
+
+        <div class="market-grid">
+            {% for id, item in items.items() %}
+            <div class="card market-card">
+                <h3>{{ item.item_name }}</h3>
+                <p class="price">{{ item.price }} монет / шт.</p>
+                <p>В наличии: {{ item.packs_left }}</p>
+                <p class="seller">Продавец: {{ item.seller_id }}</p>
+                <a href="https://t.me/shutka_smp_robot?start=buy_{{ id }}" target="_blank" class="btn btn-primary">Купить в Боте</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Поддержать ShutkaSMP — угостить создателя кофе или обедом. Добровольно, без VIP и привилегий.">
+    <meta name="theme-color" content="#150a12">
+    <title>На кофе или на обед · ShutkaSMP</title>
+    <link rel="icon" type="image/svg+xml" href="/static/mark.svg">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="background"></div>
+<canvas id="pixels" aria-hidden="true"></canvas>
+
+<nav class="navbar" id="navbar">
+    <a class="logo" href="/" aria-label="ShutkaSMP — на главную">
+        <img class="logo-mark" src="/static/mark.svg" alt="">
+        SHUTKA<span class="logo-accent">SMP</span>
+    </a>
+    <ul class="nav-links">
+        <li><a href="/">Главная</a></li>
+        <li><a href="/market">Маркет</a></li>
+        <li><a href="/rules">Правила</a></li>
+        <li><a href="/donate" aria-current="page">Поддержка</a></li>
+        {% if user %}
+            <li><a href="/dashboard" class="btn-login">{{ user.username }}</a></li>
+            <li><a href="/logout" class="btn-logout">Выйти</a></li>
+        {% else %}
+            <li><a href="/login" class="btn-login">Войти</a></li>
+        {% endif %}
+    </ul>
+</nav>
+
+<div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+        <span>БЕЗ VIP <b>◆</b></span><span>БЕЗ ПРИВИЛЕГИЙ <b>◆</b></span><span>ПРОСТО СПАСИБО <b>◆</b></span><span>НА КОФЕ ☕ <b>◆</b></span><span>НА ОБЕД 🍜 <b>◆</b></span><span>ДОБРОВОЛЬНО <b>◆</b></span><span>KZ · UTC+5 <b>◆</b></span>
+        <span>БЕЗ VIP <b>◆</b></span><span>БЕЗ ПРИВИЛЕГИЙ <b>◆</b></span><span>ПРОСТО СПАСИБО <b>◆</b></span><span>НА КОФЕ ☕ <b>◆</b></span><span>НА ОБЕД 🍜 <b>◆</b></span><span>ДОБРОВОЛЬНО <b>◆</b></span><span>KZ · UTC+5 <b>◆</b></span>
+    </div>
+</div>
+
+<header class="donate-hero">
+    <div class="kicker reveal">// ПОДДЕРЖКА ПРОЕКТА</div>
+    <h1 class="reveal" style="--d:.05s">НА КОФЕ ☕<br><span class="highlight">ИЛИ НА ОБЕД 🍜</span></h1>
+    <p class="lead reveal" style="--d:.1s">Сервер держится на энтузиазме и одном упрямом админе. Если хочешь сказать спасибо — угости его кофе или обедом. <b>Это добровольно и ничего не покупает:</b> ни креатив, ни полёт, ни преимущества. Только плюс в карму и уважение в чате.</p>
+</header>
+
+<div class="support-grid">
+    <div class="kcard-wrap reveal" style="--d:.15s">
+        <div class="kcard" id="kcard">
+            <div class="kcard-top">
+                <div class="kcard-brand">KASPI <span>GOLD</span></div>
+                <div class="kcard-chip" aria-hidden="true"></div>
+            </div>
+            <div class="kcard-number" id="cardNumber">{{ kaspi_card }}</div>
+            <div class="kcard-bottom">
+                <div class="kcard-holder"><small>ПОЛУЧАТЕЛЬ</small>{{ kaspi_name }}</div>
+                <div class="kcard-note">СПАСИБО / THANK YOU<br>∞ / ∞</div>
+            </div>
+        </div>
+        <div class="kcard-actions">
+            <button class="btn btn-primary" id="copyCard" type="button">💳 Скопировать номер карты</button>
+            <a class="btn btn-secondary" href="https://t.me/shutka_smp_robot" target="_blank">🤖 Написать в бота</a>
+        </div>
+        <p class="kcard-hint">Это <b>номер карты</b>, не телефон. Переводи прямо в Kaspi — без комиссий и посредников.</p>
+    </div>
+
+    <aside class="support-panel reveal" style="--d:.2s">
+        <h2>Выбери повод</h2>
+        <p class="sub">Сумма — просто ориентир. Можешь вписать свою.</p>
+        <div class="presets" id="presets">
+            <button class="preset active" type="button" data-amount="500" data-comment="за кофе для админа ☕">
+                <span class="p-emoji">☕</span><span class="p-name">Кофе</span><span class="p-sum">500 ₸</span>
+            </button>
+            <button class="preset" type="button" data-amount="1500" data-comment="за обед админу 🍜">
+                <span class="p-emoji">🍜</span><span class="p-name">Обед</span><span class="p-sum">1 500 ₸</span>
+            </button>
+            <button class="preset" type="button" data-amount="3000" data-comment="пицца на админ-состав 🍕">
+                <span class="p-emoji">🍕</span><span class="p-name">Пицца на состав</span><span class="p-sum">3 000 ₸</span>
+            </button>
+            <button class="preset" type="button" data-amount="0" data-comment="на развитие сервера ✨" id="customPreset">
+                <span class="p-emoji">✨</span><span class="p-name">Своя сумма</span><span class="p-sum">от 100 ₸</span>
+            </button>
+        </div>
+        <div class="custom-row" id="customRow" hidden>
+            <label for="customAmount">Своя сумма, ₸</label>
+            <input type="number" id="customAmount" min="100" step="50" placeholder="например 700" inputmode="numeric">
+        </div>
+        <div class="result-box">
+            <div class="result-sum"><span id="sumOut">500</span> <small>₸</small></div>
+            <div class="result-comment" id="commentOut">за кофе для админа ☕</div>
+            <div class="result-actions">
+                <button class="copy-btn" id="copySum" type="button">СКОПИРОВАТЬ СУММУ</button>
+                <button class="copy-btn" id="copyComment" type="button">СКОПИРОВАТЬ КОММЕНТАРИЙ</button>
+            </div>
+        </div>
+        <div class="honest-note"><b>Честно:</b> донат — это просто «спасибо». Никаких VIP-статусов, креатива или полёта. Админ получит кофе, ты — плюс в карму и уважение в чате.</div>
+    </aside>
+</div>
+
+<div class="donate-steps">
+    <div class="step reveal"><span class="step-num">01</span><h3>Переведи</h3><p>Открой Kaspi, переведи на карту выше любую сумму. Комментарий из панели справа — по желанию.</p></div>
+    <div class="step reveal" style="--d:.08s"><span class="step-num">02</span><h3>Кинь чек (по желанию)</h3><p>Если хочешь личное спасибо — отправь чек в бота через <code>/support</code>. Это не обязательно.</p></div>
+    <div class="step reveal" style="--d:.16s"><span class="step-num">03</span><h3>Получи спасибо</h3><p>Админ скажет спасибо в чате, а ты получишь плюс в карму. Никаких скрытых бонусов — только уважение.</p></div>
+</div>
+
+<section class="uses">
+    <div class="kicker reveal">// НА ЧТО ИДЁТ</div>
+    <h2 class="reveal">Каждая tenge идёт в дело</h2>
+    <div class="uses-list">
+        <div class="use-item reveal"><span class="u-emoji">🖥</span><div><h3>Хостинг после 100 игроков</h3><p>Когда наберём сотню одобренных — переезд на мощный сервер без лагов.</p></div></div>
+        <div class="use-item reveal" style="--d:.08s"><span class="u-emoji">🎁</span><div><h3>Раздачи на ивентах</h3><p>Призы и подарки победителям социальных игр и конкурсов.</p></div></div>
+        <div class="use-item reveal" style="--d:.16s"><span class="u-emoji">☕</span><div><h3>Кофе на ночных фиксах</h3><p>Чтобы админ не уснул, чиня бота в три часа ночи.</p></div></div>
+    </div>
+</section>
+
+<div class="cta-band">
+    <div class="cta-inner reveal">
+        <div>
+            <h2>Спасибо, что ты с нами</h2>
+            <p>Даже без доната ты — часть сервера. Заявки, ивенты и гриф доступны всем одобренным игрокам.</p>
+        </div>
+        <div class="buttons" style="margin:0;">
+            <a href="https://t.me/shutka_smp_robot" target="_blank" class="btn btn-primary">🤖 Бот</a>
+            <a href="https://t.me/shutkasmpchannel" target="_blank" class="btn btn-secondary">📣 Канал</a>
+        </div>
+    </div>
+</div>
+
+<footer>
+    <div class="footer-grid">
+        <div class="footer-col">
+            <h4><img class="logo-mark" src="/static/mark.svg" alt="">SHUTKA SMP</h4>
+            <p>Закрытый SMP по заявкам из Казахстана. Кроссплей Bedrock + Java. Гриф можно, таргет нельзя. Экономика, бизнесы и ивенты — всё через Telegram-бота.</p>
+        </div>
+        <div class="footer-col">
+            <h4>Навигация</h4>
+            <ul>
+                <li><a href="/market">Рынок игроков</a></li>
+                <li><a href="/rules">Правила</a></li>
+                <li><a href="/donate">Поддержка проекта</a></li>
+                <li><a href="/login">Вход в кабинет</a></li>
+            </ul>
+        </div>
+        <div class="footer-col">
+            <h4>Контакты</h4>
+            <ul>
+                <li><a href="https://t.me/shutkasmpchannel" target="_blank">📣 Telegram-канал</a></li>
+                <li><a href="https://t.me/shutka_smp_robot" target="_blank">🤖 Бот @shutka_smp_robot</a></li>
+                <li><a href="https://t.me/+gYJFLQIR8WliZTU0" target="_blank">💬 Чат сервера</a></li>
+            </ul>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <span>© 2026 ShutkaSMP · не аффилирован с Mojang / Microsoft</span>
+        <span>сделано в Казахстане 🇰🇿 · время сервера UTC+5</span>
+    </div>
+</footer>
+
+<script>
+(function () {
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    var canvas = document.getElementById('pixels');
+    var ctx = canvas.getContext('2d');
+    var COLORS = ['#c86bfa', '#e0447c', '#8a3fd1', '#f2a9d0', '#5e2b9e'];
+    var parts = [], W = 0, H = 0, dpr = 1, last = 0, raf = 0;
+    var canRound = typeof ctx.roundRect === 'function';
+    function sq(x, y, s, r) { if (canRound) { ctx.beginPath(); ctx.roundRect(x, y, s, s, r); ctx.fill(); } else ctx.fillRect(x, y, s, s); }
+    function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth; H = window.innerHeight;
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        var target = Math.min(90, Math.floor(W * H / 20000));
+        while (parts.length < target) parts.push(spawn(true));
+        parts.length = target;
+    }
+    function spawn(anywhere) {
+        var s = [3, 5, 7, 9][Math.floor(Math.random() * 4)];
+        return { x: Math.random() * W, y: anywhere ? Math.random() * H : H + 20, s: s,
+            c: COLORS[Math.floor(Math.random() * COLORS.length)],
+            vy: -(6 + Math.random() * 14), vx: (Math.random() - .5) * 8,
+            a: .1 + Math.random() * .3, ph: Math.random() * 6.28, depth: .3 + Math.random() * .7 };
+    }
+    function frame(t) {
+        raf = requestAnimationFrame(frame);
+        var dt = Math.min(.05, (t - last) / 1000 || .016); last = t;
+        ctx.clearRect(0, 0, W, H);
+        var scroll = window.scrollY || 0;
+        for (var i = 0; i < parts.length; i++) {
+            var p = parts[i];
+            p.y += p.vy * dt; p.x += p.vx * dt; p.ph += dt;
+            if (p.y < -20) { parts[i] = spawn(false); continue; }
+            if (p.x < -20) p.x = W + 10; if (p.x > W + 20) p.x = -10;
+            var alpha = p.a * (0.7 + 0.3 * Math.sin(p.ph));
+            var py = p.y - scroll * .06 * p.depth;
+            py = ((py % (H + 40)) + H + 40) % (H + 40) - 20;
+            var px = Math.round(p.x); py = Math.round(py);
+            ctx.fillStyle = p.c;
+            if (p.s >= 7) { ctx.globalAlpha = alpha * .22; sq(px - 3, py - 3, p.s + 6, 3); }
+            ctx.globalAlpha = alpha; sq(px, py, p.s, 1.5);
+        }
+        ctx.globalAlpha = 1;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    if (!reduce) raf = requestAnimationFrame(frame);
+    else { last = 0; frame(0); cancelAnimationFrame(raf); }
+    document.addEventListener('visibilitychange', function () {
+        if (reduce) return;
+        if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
+        else if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    });
+
+    /* ---- выбор повода + живая сумма ---- */
+    var presets = document.querySelectorAll('.preset');
+    var customRow = document.getElementById('customRow');
+    var customInput = document.getElementById('customAmount');
+    var sumOut = document.getElementById('sumOut');
+    var commentOut = document.getElementById('commentOut');
+    var state = { amount: 500, comment: 'за кофе для админа ☕' };
+    function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+    function render() { sumOut.textContent = fmt(state.amount); commentOut.textContent = state.comment; }
+    presets.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            presets.forEach(function (b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            var amt = parseInt(btn.getAttribute('data-amount'), 10);
+            if (amt === 0) {
+                customRow.hidden = false;
+                var v = parseInt(customInput.value, 10);
+                state.amount = (v >= 100) ? v : 100;
+                state.comment = btn.getAttribute('data-comment');
+                customInput.focus();
+            } else {
+                customRow.hidden = true;
+                state.amount = amt;
+                state.comment = btn.getAttribute('data-comment');
+            }
+            render();
+        });
+    });
+    customInput.addEventListener('input', function () {
+        var v = parseInt(customInput.value, 10);
+        state.amount = (v >= 100) ? v : 0;
+        render();
+    });
+    render();
+
+    /* ---- копирование ---- */
+    function copyText(text, btn, doneLabel) {
+        var original = btn.textContent;
+        function done() {
+            btn.textContent = doneLabel; btn.classList.add('copied');
+            setTimeout(function () { btn.textContent = original; btn.classList.remove('copied'); }, 1600);
+        }
+        function fallback() {
+            var ta = document.createElement('textarea');
+            ta.value = text; document.body.appendChild(ta); ta.select();
+            try { document.execCommand('copy'); done(); } catch (e) {}
+            document.body.removeChild(ta);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(fallback);
+        } else fallback();
+    }
+    document.getElementById('copyCard').addEventListener('click', function () {
+        var raw = document.getElementById('cardNumber').textContent.replace(/\s+/g, '');
+        copyText(raw, this, '✓ НОМЕР СКОПИРОВАН');
+    });
+    document.getElementById('copySum').addEventListener('click', function () {
+        copyText(String(state.amount), this, '✓ СУММА');
+    });
+    document.getElementById('copyComment').addEventListener('click', function () {
+        copyText(state.comment, this, '✓ КОММЕНТАРИЙ');
+    });
+
+    /* ---- наклон карты ---- */
+    var kcard = document.getElementById('kcard');
+    if (kcard && !reduce && window.matchMedia('(pointer: fine)').matches) {
+        var tiltRaf = 0;
+        kcard.addEventListener('pointermove', function (e) {
+            if (tiltRaf) return;
+            tiltRaf = requestAnimationFrame(function () {
+                tiltRaf = 0;
+                var r = kcard.getBoundingClientRect();
+                var x = (e.clientX - r.left) / r.width - .5;
+                var y = (e.clientY - r.top) / r.height - .5;
+                kcard.style.transform = 'rotateY(' + (x * 10) + 'deg) rotateX(' + (-y * 8) + 'deg)';
+            });
+        });
+        kcard.addEventListener('pointerleave', function () { kcard.style.transform = ''; });
+    }
+
+    /* ---- появление + навбар ---- */
+    var revealEls = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window && !reduce) {
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+        }, { threshold: .12 });
+        revealEls.forEach(function (el) { io.observe(el); });
+    } else revealEls.forEach(function (el) { el.classList.add('in'); });
+    var nav = document.getElementById('navbar');
+    function onScroll() { nav.classList.toggle('scrolled', (window.scrollY || 0) > 8); }
+    window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+})();
+</script>
+</body>
+</html>
