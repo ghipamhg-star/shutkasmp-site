@@ -2477,96 +2477,159 @@ async def process_duel(callback: CallbackQuery):
     await callback.answer("Дуэль проведена!")
 
 
-@router.message(Command("market"))
-async def cmd_market(message: Message):
-    if not check_approved(message.from_user.id):
-        return
+MARKET_PAGE_SIZE = 10
+
+def _market_active_items():
     try:
         items = market.get_all_items()
     except Exception:
         logging.exception("Не удалось прочитать рынок")
+        return None
+    return {iid: d for iid, d in items.items()
+            if isinstance(d, dict) and d.get("item_name")
+            and int(d.get("packs_left", 0) or 0) > 0}
+
+def _market_seller_name(seller_id) -> str:
+    try:
+        p = get_player(int(seller_id)) or {}
+    except Exception:
+        p = {}
+    return str(p.get("username") or f"ID {seller_id}").lstrip("@")
+
+def _mk_parse(data: str):
+    parts = data.split("_")
+    qty = int(parts[-1])
+    iid = "_".join(parts[2:-1])
+    return iid, qty
+
+def _render_market_list(items: dict, page: int):
+    ids = list(items.keys())
+    total_pages = max(1, (len(ids) + MARKET_PAGE_SIZE - 1) // MARKET_PAGE_SIZE)
+    page = max(0, min(page, total_pages - 1))
+    chunk = ids[page * MARKET_PAGE_SIZE:(page + 1) * MARKET_PAGE_SIZE]
+    text = f"🛒 **РЫНОК ИГРОКОВ** · стр. {page + 1}/{total_pages}\n\n"
+    rows = []
+    for i, iid in enumerate(chunk, start=page * MARKET_PAGE_SIZE + 1):
+        d = items[iid]
+        name = escape_markdown(str(d["item_name"]))[:26]
+        text += f"{i}. {name} — {int(d['price'])} монет (ост. {int(d.get('packs_left', 0))})\n"
+        rows.append([InlineKeyboardButton(
+            text=f"🛒 {name} · {int(d['price'])}м",
+            callback_data=f"mk_open_{iid}")])
+    nav = []
+    if page > 0:
+        nav.append(InlineKeyboardButton(text="◀", callback_data=f"mk_page_{page - 1}"))
+    if page < total_pages - 1:
+        nav.append(InlineKeyboardButton(text="Вперёд ▶", callback_data=f"mk_page_{page + 1}"))
+    if nav:
+        rows.append(nav)
+    rows.append([InlineKeyboardButton(text="➕ Выставить свой товар", callback_data="mk_sell_hint")])
+    return text, InlineKeyboardMarkup(inline_keyboard=rows)
+
+def _render_market_item(iid, qty):
+    items = _market_active_items()
+    d = items.get(iid) if items else None
+    if not d:
+        return None, None
+    stock = int(d.get("packs_left", 0))
+    qty = max(1, min(qty, stock))
+    total = int(d["price"]) * qty
+    text = (
+        f"📦 **{escape_markdown(str(d['item_name']))}**\n\n"
+        f"💵 Цена: {int(d['price'])} монет за пачку\n"
+        f"📊 В наличии: {stock} пачек\n"
+        f"👤 Продавец: @{escape_markdown(_market_seller_name(d['seller_id']))}\n\n"
+        f"🔢 Количество: **{qty}**\n"
+        f"💰 Итого: **{total}** монет"
+    )
+    rows = [[
+        InlineKeyboardButton(text="➖", callback_data=f"mk_dec_{iid}_{qty}"),
+        InlineKeyboardButton(text=f"🛒 Купить {qty}", callback_data=f"mk_buy_{iid}_{qty}"),
+        InlineKeyboardButton(text="➕", callback_data=f"mk_inc_{iid}_{qty}"),
+    ], [
+        InlineKeyboardButton(text="⬅ Назад к рынку", callback_data="mk_page_0"),
+    ]]
+    return text, InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+@router.message(Command("market"))
+async def cmd_market(message: Message, command: CommandObject):
+    if not message.from_user or not check_approved(message.from_user.id):
+        return
+    items = _market_active_items()
+    if items is None:
         return await message.reply("❌ Рынок временно недоступен. Сообщи администрации.")
-    items = {iid: data for iid, data in items.items()
-             if isinstance(data, dict) and data.get("item_name") and int(data.get("packs_left", 0) or 0) > 0}
     if not items:
-        return await message.reply("🛒 Пусто.")
-    total_items = len(items)
-    text = "🛒 РЫНОК\n\n"
-    kb = []
-    for iid, data in list(items.items())[:MARKET_PAGE_SIZE]:
-        text += f"📦 {escape_markdown(data['item_name'])} | {data['price']} | ост. {int(data.get('packs_left', 0))}\n"
-        kb.append([
-            InlineKeyboardButton(text="Купить 1", callback_data=f"buy_1_{iid}"),
-            InlineKeyboardButton(text="Свое", callback_data=f"buy_cust_{iid}")
-        ])
-    if total_items > MARKET_PAGE_SIZE:
-        text += f"\n…и ещё {total_items - MARKET_PAGE_SIZE} объявлений. Продавцы могут снимать неактуальные через /delitem."
-    await message.reply(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=kb), parse_mode="Markdown")
+        return await message.reply("🛒 Рынок пуст.\nВыстави первый лот: /sell")
+    page = int(command.args) if (command.args and command.args.isdigit()) else 0
+    text, kb = _render_market_list(items, page)
+    await message.reply(text, reply_markup=kb, parse_mode="Markdown")
 
-
-@router.callback_query(F.data.startswith("buy_1_") | F.data.startswith("buy_cust_"))
-async def proc_buy(callback: CallbackQuery, state: FSMContext):
-    if not check_approved(callback.from_user.id):
-        return await callback.answer("❌ Сначала /start", show_alert=True)
-    iid = callback.data.split("_")[-1]
-    items = market.get_all_items()
-    item = items.get(iid) if isinstance(items, dict) else None
-    if not isinstance(item, dict):
-        return await callback.answer("Товар не найден.", show_alert=True)
-    if str(item.get("seller_id")) == str(callback.from_user.id):
-        return await callback.answer("Нельзя покупать собственный товар.", show_alert=True)
-    if callback.data.startswith("buy_1_"):
-        await conf_buy(callback.from_user, iid, 1, callback.message)
-    else:
-        await state.update_data(buy_iid=iid)
-        await state.set_state(BuyCustomForm.waiting_count)
-        await callback.message.reply("Сколько?")
+@router.callback_query(F.data.startswith("mk_page_"))
+async def cb_market_page(callback: CallbackQuery):
+    items = _market_active_items()
+    if not items:
+        return await callback.answer("Рынок пуст.", show_alert=True)
+    text, kb = _render_market_list(items, int(callback.data.split("_")[2]))
+    try:
+        await callback.message.edit_text(text, reply_markup=kb, parse_mode="Markdown")
+    except TelegramBadRequest:
+        pass
     await callback.answer()
 
-
-@router.message(BuyCustomForm.waiting_count, F.text, ~F.text.startswith("/"))
-async def proc_cust_buy(message: Message, state: FSMContext):
-    if not check_approved(message.from_user.id):
-        await state.clear()
-        return await message.answer("❌ Сначала /start")
-    if not message.text.isdigit():
-        return await message.answer("❌ Введи целое число.")
-    count = int(message.text)
-    if not 1 <= count <= 20:
-        return await message.answer("❌ Количество должно быть от 1 до 20.")
-    data = await state.get_data()
-    await state.clear()
-    await conf_buy(message.from_user, data.get("buy_iid"), count, message)
-
-
-async def conf_buy(buyer, iid, count, msg):
-    if not isinstance(count, int) or not 1 <= count <= 20:
-        return await msg.reply("Некорректное количество.")
-    items = market.get_all_items()
-    item = items.get(iid) if isinstance(items, dict) else None
-    if not isinstance(item, dict):
-        return await msg.reply("Товар больше не существует.")
+@router.callback_query(F.data.startswith("mk_open_"))
+async def cb_market_open(callback: CallbackQuery):
+    iid = callback.data.split("_", 1)[1]
+    text, kb = _render_market_item(iid, 1)
+    if text is None:
+        return await callback.answer("Товар уже купили или сняли с рынка.", show_alert=True)
     try:
-        price = int(item["price"])
-        stock = int(item["packs_left"])
-        seller_id = str(item["seller_id"])
-    except (KeyError, TypeError, ValueError):
-        return await msg.reply("Ошибка данных товара.")
-    if seller_id == str(buyer.id):
-        return await msg.reply("Нельзя покупать собственный товар.")
-    if count > stock:
-        return await msg.reply("Недостаточно товара на складе.")
-    total = price * count
-    if total <= 0:
-        return await msg.reply("Некорректная цена товара.")
-    if get_balance(buyer.id) < total:
-        return await msg.reply("Нет денег!")
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="✅", callback_data=f"c_buy_{buyer.id}_{iid}_{count}"),
-         InlineKeyboardButton(text="❌", callback_data=f"c_buy_no_{buyer.id}")]
-    ])
-    await msg.reply(f"Купить за {total}?", reply_markup=kb)
+        await callback.message.edit_text(text, reply_markup=kb, parse_mode="Markdown")
+    except TelegramBadRequest:
+        pass
+    await callback.answer()
 
+@router.callback_query(F.data.startswith("mk_inc_"))
+async def cb_market_inc(callback: CallbackQuery):
+    iid, qty = _mk_parse(callback.data)
+    text, kb = _render_market_item(iid, qty + 1)
+    if text is None:
+        return await callback.answer("Товар недоступен.", show_alert=True)
+    try:
+        await callback.message.edit_text(text, reply_markup=kb, parse_mode="Markdown")
+    except TelegramBadRequest:
+        pass
+    await callback.answer()
+
+@router.callback_query(F.data.startswith("mk_dec_"))
+async def cb_market_dec(callback: CallbackQuery):
+    iid, qty = _mk_parse(callback.data)
+    text, kb = _render_market_item(iid, qty - 1)
+    if text is None:
+        return await callback.answer("Товар недоступен.", show_alert=True)
+    try:
+        await callback.message.edit_text(text, reply_markup=kb, parse_mode="Markdown")
+    except TelegramBadRequest:
+        pass
+    await callback.answer()
+
+@router.callback_query(F.data.startswith("mk_buy_"))
+async def cb_market_buy(callback: CallbackQuery):
+    if not check_approved(callback.from_user.id):
+        return await callback.answer("❌ Сначала /start", show_alert=True)
+    iid, qty = _mk_parse(callback.data)
+    items = _market_active_items()
+    d = items.get(iid) if items else None
+    if not d:
+        return await callback.answer("Товар недоступен.", show_alert=True)
+    if qty > int(d.get("packs_left", 0)):
+        return await callback.answer("Столько уже нет в наличии.", show_alert=True)
+    await conf_buy(callback.from_user, iid, qty, callback.message)
+    await callback.answer()
+
+@router.callback_query(F.data == "mk_sell_hint")
+async def cb_market_sell_hint(callback: CallbackQuery):
+    await callback.answer("Напиши /sell в чате — проведу тебя через оформление.", show_alert=True)
 
 @router.callback_query(F.data.startswith("c_buy_no_"))
 async def c_buy_no(callback: CallbackQuery):
