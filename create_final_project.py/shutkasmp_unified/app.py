@@ -12,7 +12,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from aiogram import Bot, Dispatcher
 from config import BOT_TOKEN, API_PORT, KASPI_CARD, KASPI_NAME, CREATOR_ID
-
+from economy import load_data, get_balance, get_role, remove_money, add_money
+from logger import log_player_action
+import html
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("ShutkaSMP")
 
@@ -399,7 +401,126 @@ async def api_player_news(request: Request, title: str = Form(...), text: str = 
     item = add_news(title, text, user.get("username", "Игрок"), category,
                     image, tags_list, "", "player", approved, user["id"])
     return JSONResponse({"ok": True, "id": item["id"], "needs_moderation": not approved})
+# ===== ПОКУПКА НА САЙТЕ =====
 
+@app.get("/api/market/items")
+async def api_market_items(request: Request):
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(403, "Нужно войти")
+    try:
+        items = market.get_all_items()
+    except Exception:
+        logging.exception("Не удалось прочитать рынок")
+        return JSONResponse({"ok": False, "error": "Рынок недоступен"})
+    result = []
+    for iid, d in items.items():
+        if not isinstance(d, dict):
+            continue
+        if not d.get("item_name"):
+            continue
+        stock = int(d.get("packs_left", 0) or 0)
+        if stock <= 0:
+            continue
+        result.append({
+            "id": iid,
+            "name": str(d["item_name"]),
+            "price": int(d["price"]),
+            "stock": stock,
+            "seller_id": str(d.get("seller_id", "")),
+            "is_mine": str(d.get("seller_id")) == str(user["id"])
+        })
+    return JSONResponse({"ok": True, "items": result})
+
+@app.post("/api/market/buy")
+async def api_market_buy(request: Request, item_id: str = Form(...), count: str = Form("1")):
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(403, "Нужно войти")
+    try:
+        count_int = int(count)
+    except ValueError:
+        return JSONResponse({"ok": False, "error": "Неверное количество"})
+    if count_int < 1 or count_int > 20:
+        return JSONResponse({"ok": False, "error": "Количество от 1 до 20"})
+
+    # Получаем товар
+    try:
+        items = market.get_all_items()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Рынок недоступен"})
+    item = items.get(item_id)
+    if not isinstance(item, dict):
+        return JSONResponse({"ok": False, "error": "Товар не найден"})
+    if str(item.get("seller_id")) == str(user["id"]):
+        return JSONResponse({"ok": False, "error": "Нельзя купить свой товар"})
+
+    stock = int(item.get("packs_left", 0) or 0)
+    if count_int > stock:
+        return JSONResponse({"ok": False, "error": f"В наличии только {stock} шт."})
+
+    price = int(item["price"])
+    total = price * count_int
+    seller_id = int(item["seller_id"])
+
+    # Проверяем баланс
+    balance = get_balance(user["id"])
+    if balance < total:
+        return JSONResponse({"ok": False, "error": f"Недостаточно монет. Нужно {total}, у тебя {balance}"})
+
+    # Списываем у покупателя
+    if not remove_money(user["id"], total, f"Покупка {item['item_name']} x{count_int} на сайте"):
+        return JSONResponse({"ok": False, "error": "Не удалось списать монеты"})
+
+    # Убираем со склада
+    removed = market.remove_packs(item_id, count_int)
+    if not removed:
+        # Возврат
+        add_money(user["id"], total, "Возврат: товар недоступен")
+        return JSONResponse({"ok": False, "error": "Товар уже купили. Деньги возвращены"})
+
+    # Выплачиваем продавцу
+    seller_paid = add_money(seller_id, total, f"Продажа {item['item_name']} x{count_int} на сайте")
+    if seller_paid is False:
+        market.restore_packs(item_id, removed, count_int)
+        add_money(user["id"], total, "Возврат: ошибка выплаты продавцу")
+        return JSONResponse({"ok": False, "error": "Ошибка выплаты продавцу. Покупка отменена"})
+
+    # Логи
+    try:
+        market.record_sale(item_id, count_int, item.get("item_name"))
+    except Exception:
+        logging.exception("Не удалось записать продажу")
+
+    try:
+        log_player_action(user["id"], user.get("username", ""),
+                          f"Купил {count_int} шт. {item.get('item_name')} за {total} на сайте",
+                          target_id=seller_id, category="market")
+    except Exception:
+        pass
+
+    # Уведомление продавца через бота
+    try:
+        seller_data = load_data().get(str(seller_id), {})
+        seller_name = seller_data.get("username", f"ID {seller_id}")
+        if hasattr(bot_main, "bot") and bot_main.bot:
+            await bot_main.bot.send_message(
+                seller_id,
+                f"💰 <b>Твой товар купили на сайте!</b>\n\n"
+                f"📦 {html.escape(str(item.get('item_name', 'Товар')))} × {count_int}\n"
+                f"💵 Сумма: <b>{total:,}</b> монет\n"
+                f"👤 Покупатель: {html.escape(user.get('username', ''))}",
+                parse_mode="HTML"
+            )
+    except Exception:
+        logging.info("Не удалось уведомить продавца %s", seller_id)
+
+    new_balance = get_balance(user["id"])
+    return JSONResponse({
+        "ok": True,
+        "message": f"Куплено {count_int} шт. за {total:,} монет",
+        "new_balance": new_balance
+    })
 @app.get("/logout")
 async def logout(request: Request):
     sid = request.cookies.get("session_id")

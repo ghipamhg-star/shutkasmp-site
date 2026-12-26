@@ -2,35 +2,273 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Рынок - ShutkaSMP</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Рынок — ShutkaSMP</title>
     <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .market-wrap { max-width: 1100px; margin: 0 auto; padding: 80px 20px 40px; }
+        .market-wrap h1 { color: #f0c8ff; font-size: 28px; margin-bottom: 8px; }
+        .market-sub { color: #8a7a9a; font-size: 14px; margin-bottom: 30px; }
+        .market-balance { background: #1a0a14; border: 1px solid #3a1a2e; border-radius: 10px; padding: 14px 20px; margin-bottom: 24px; color: #f0c8ff; font-size: 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .market-balance b { color: #c86bfa; font-size: 18px; }
+        .market-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+        .market-card { background: #1a0a14; border: 1px solid #2a1a2e; border-radius: 12px; padding: 20px; transition: border-color 0.2s, transform 0.2s; }
+        .market-card:hover { border-color: #c86bfa; transform: translateY(-2px); }
+        .market-card.mine { border-color: #5a4a6a; opacity: 0.7; }
+        .mc-name { color: #f0c8ff; font-size: 17px; font-weight: 600; margin-bottom: 10px; word-break: break-word; }
+        .mc-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+        .mc-label { color: #8a7a9a; }
+        .mc-value { color: #e0d0f0; font-weight: 500; }
+        .mc-value.price { color: #c86bfa; font-size: 16px; }
+        .mc-value.stock { color: #2d8a4e; }
+        .mc-seller { color: #5a4a6a; font-size: 12px; margin-bottom: 14px; }
+        .mc-btn { width: 100%; background: linear-gradient(135deg, #c86bfa, #e0447c); color: #fff; border: none; padding: 12px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+        .mc-btn:hover { opacity: 0.9; }
+        .mc-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .mc-btn.mine-btn { background: #3a1a2e; color: #8a7a9a; cursor: default; }
+        .empty-market { text-align: center; padding: 60px 20px; color: #5a4a6a; font-size: 15px; }
+        .empty-market .emoji { font-size: 48px; margin-bottom: 12px; }
+
+        /* Модалка */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+        .modal-overlay.show { display: flex; }
+        .modal { background: #1a0a14; border: 1px solid #3a1a2e; border-radius: 14px; padding: 28px; max-width: 420px; width: 100%; }
+        .modal h3 { color: #f0c8ff; margin: 0 0 16px; font-size: 20px; }
+        .modal-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #2a1a2e; font-size: 14px; }
+        .modal-row:last-of-type { border-bottom: none; }
+        .modal-label { color: #8a7a9a; }
+        .modal-value { color: #e0d0f0; font-weight: 500; }
+        .modal-value.total { color: #c86bfa; font-size: 18px; }
+        .qty-control { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 20px 0; }
+        .qty-btn { background: #3a1a2e; color: #f0c8ff; border: none; width: 40px; height: 40px; border-radius: 8px; font-size: 20px; cursor: pointer; }
+        .qty-btn:hover { background: #c86bfa; color: #fff; }
+        .qty-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+        .qty-num { color: #f0c8ff; font-size: 24px; font-weight: 700; min-width: 40px; text-align: center; }
+        .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+        .modal-actions button { flex: 1; padding: 12px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; }
+        .btn-cancel { background: #2a1a2e; color: #c9b8d8; }
+        .btn-cancel:hover { background: #3a1a2e; }
+        .btn-confirm { background: linear-gradient(135deg, #2d8a4e, #1a6b38); color: #fff; }
+        .btn-confirm:hover { opacity: 0.9; }
+        .btn-confirm:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* Тост */
+        .toast { position: fixed; bottom: 20px; right: 20px; padding: 14px 22px; border-radius: 10px; font-size: 14px; color: #fff; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 2000; }
+        .toast.show { opacity: 1; }
+        .toast.success { background: #2d8a4e; }
+        .toast.error { background: #8a2d3e; }
+    </style>
 </head>
 <body>
-    <div class="background"></div>
-    <nav class="navbar">
-        <div class="logo">SHUTKA SMP</div>
-        <ul class="nav-links">
-            <li><a href="/">Главная</a></li>
-            <li><a href="/dashboard">Кабинет</a></li>
-            <li><a href="/logout">Выйти</a></li>
-        </ul>
-    </nav>
+<div class="background"></div>
 
-    <div class="container">
-        <h2>🛒 Рынок Игроков</h2>
-        <p>Покупайте предметы напрямую у других игроков. Покупка происходит через бота.</p>
+<nav class="navbar">
+    <a href="/" class="logo">
+        <img class="logo-mark" src="/static/mark.svg" alt="">
+        SHUTKA<span class="logo-accent">SMP</span>
+    </a>
+    <ul class="nav-links">
+        <li><a href="/">Главная</a></li>
+        <li><a href="/market" style="color:#c86bfa;">Маркет</a></li>
+        <li><a href="/news">Новости</a></li>
+        {% if user %}<li><a href="/dashboard">Кабинет</a></li>{% else %}<li><a href="/login">Войти</a></li>{% endif %}
+    </ul>
+</nav>
 
-        <div class="market-grid">
-            {% for id, item in items.items() %}
-            <div class="card market-card">
-                <h3>{{ item.item_name }}</h3>
-                <p class="price">{{ item.price }} монет / шт.</p>
-                <p>В наличии: {{ item.packs_left }}</p>
-                <p class="seller">Продавец: {{ item.seller_id }}</p>
-                <a href="https://t.me/shutka_smp_robot?start=buy_{{ id }}" target="_blank" class="btn btn-primary">Купить в Боте</a>
-            </div>
-            {% endfor %}
+<div class="market-wrap">
+    <h1>🛒 Рынок игроков</h1>
+    <p class="market-sub">Покупай напрямую у других игроков. Всё происходит мгновенно.</p>
+
+    {% if user %}
+    <div class="market-balance">
+        <span>Твой баланс:</span>
+        <b id="user-balance">{{ user.balance }} монет</b>
+    </div>
+    {% else %}
+    <div class="market-balance">
+        <span>Войди, чтобы покупать:</span>
+        <a href="/login" style="color:#c86bfa;">Войти →</a>
+    </div>
+    {% endif %}
+
+    <div class="market-grid" id="market-grid">
+        <div class="empty-market">
+            <div class="emoji">⏳</div>
+            <div>Загрузка товаров...</div>
         </div>
     </div>
+</div>
+
+<!-- Модалка покупки -->
+<div class="modal-overlay" id="buy-modal">
+    <div class="modal">
+        <h3>🛒 Подтверждение покупки</h3>
+        <div class="modal-row">
+            <span class="modal-label">Товар</span>
+            <span class="modal-value" id="m-name">—</span>
+        </div>
+        <div class="modal-row">
+            <span class="modal-label">Цена за шт.</span>
+            <span class="modal-value" id="m-price">—</span>
+        </div>
+        <div class="modal-row">
+            <span class="modal-label">В наличии</span>
+            <span class="modal-value" id="m-stock">—</span>
+        </div>
+        <div class="modal-row">
+            <span class="modal-label">Продавец</span>
+            <span class="modal-value" id="m-seller">—</span>
+        </div>
+
+        <div class="qty-control">
+            <button class="qty-btn" id="qty-dec">−</button>
+            <span class="qty-num" id="qty-num">1</span>
+            <button class="qty-btn" id="qty-inc">+</button>
+        </div>
+
+        <div class="modal-row" style="border-top:1px solid #3a1a2e; padding-top:12px;">
+            <span class="modal-label">Итого:</span>
+            <span class="modal-value total" id="m-total">0 монет</span>
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn-cancel" onclick="closeModal()">Отмена</button>
+            <button class="btn-confirm" id="btn-confirm" onclick="confirmBuy()">Купить</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let items = [];
+let currentItem = null;
+let currentQty = 1;
+let userBalance = {{ user.balance if user else 0 }};
+
+async function loadItems() {
+    const grid = document.getElementById('market-grid');
+    try {
+        const r = await fetch('/api/market/items');
+        const data = await r.json();
+        if (!data.ok) {
+            grid.innerHTML = '<div class="empty-market"><div class="emoji">❌</div><div>' + (data.error || 'Ошибка загрузки') + '</div></div>';
+            return;
+        }
+        items = data.items;
+        if (items.length === 0) {
+            grid.innerHTML = '<div class="empty-market"><div class="emoji">🛒</div><div>Рынок пуст. Выстави первый лот в боте: /sell</div></div>';
+            return;
+        }
+        grid.innerHTML = items.map(item => `
+            <div class="market-card ${item.is_mine ? 'mine' : ''}">
+                <div class="mc-name">${escapeHtml(item.name)}</div>
+                <div class="mc-row">
+                    <span class="mc-label">Цена</span>
+                    <span class="mc-value price">${item.price.toLocaleString()} монет</span>
+                </div>
+                <div class="mc-row">
+                    <span class="mc-label">В наличии</span>
+                    <span class="mc-value stock">${item.stock} шт.</span>
+                </div>
+                <div class="mc-seller">Продавец: ID ${item.seller_id}</div>
+                ${item.is_mine
+                    ? '<button class="mc-btn mine-btn" disabled>Твой товар</button>'
+                    : `<button class="mc-btn" onclick="openBuy('${item.id}')">Купить</button>`
+                }
+            </div>
+        `).join('');
+    } catch (e) {
+        grid.innerHTML = '<div class="empty-market"><div class="emoji">⚠️</div><div>Не удалось загрузить рынок</div></div>';
+    }
+}
+
+function openBuy(itemId) {
+    currentItem = items.find(i => i.id === itemId);
+    if (!currentItem) return;
+    currentQty = 1;
+    document.getElementById('m-name').textContent = currentItem.name;
+    document.getElementById('m-price').textContent = currentItem.price.toLocaleString() + ' монет';
+    document.getElementById('m-stock').textContent = currentItem.stock + ' шт.';
+    document.getElementById('m-seller').textContent = 'ID ' + currentItem.seller_id;
+    updateQty();
+    document.getElementById('buy-modal').classList.add('show');
+}
+
+function closeModal() {
+    document.getElementById('buy-modal').classList.remove('show');
+    currentItem = null;
+}
+
+function updateQty() {
+    document.getElementById('qty-num').textContent = currentQty;
+    document.getElementById('qty-dec').disabled = currentQty <= 1;
+    document.getElementById('qty-inc').disabled = currentQty >= currentItem.stock;
+    const total = currentItem.price * currentQty;
+    document.getElementById('m-total').textContent = total.toLocaleString() + ' монет';
+    const btn = document.getElementById('btn-confirm');
+    if (total > userBalance) {
+        btn.disabled = true;
+        btn.textContent = 'Недостаточно монет';
+    } else {
+        btn.disabled = false;
+        btn.textContent = 'Купить';
+    }
+}
+
+document.getElementById('qty-dec').addEventListener('click', () => {
+    if (currentQty > 1) { currentQty--; updateQty(); }
+});
+document.getElementById('qty-inc').addEventListener('click', () => {
+    if (currentQty < currentItem.stock) { currentQty++; updateQty(); }
+});
+
+async function confirmBuy() {
+    if (!currentItem) return;
+    const btn = document.getElementById('btn-confirm');
+    btn.disabled = true;
+    btn.textContent = 'Покупка...';
+    const form = new URLSearchParams();
+    form.append('item_id', currentItem.id);
+    form.append('count', currentQty);
+    try {
+        const r = await fetch('/api/market/buy', { method: 'POST', body: form });
+        const data = await r.json();
+        if (data.ok) {
+            toast('✅ ' + data.message, 'success');
+            userBalance = data.new_balance;
+            document.getElementById('user-balance').textContent = userBalance.toLocaleString() + ' монет';
+            closeModal();
+            loadItems();
+        } else {
+            toast('❌ ' + (data.error || 'Ошибка'), 'error');
+            btn.disabled = false;
+            btn.textContent = 'Купить';
+        }
+    } catch (e) {
+        toast('❌ Ошибка сети', 'error');
+        btn.disabled = false;
+        btn.textContent = 'Купить';
+    }
+}
+
+function toast(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show ' + type;
+    setTimeout(() => t.className = 'toast', 3000);
+}
+
+function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// Закрытие модалки по клику на фон
+document.getElementById('buy-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'buy-modal') closeModal();
+});
+
+loadItems();
+</script>
 </body>
 </html>
